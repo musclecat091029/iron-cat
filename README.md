@@ -1,4 +1,4 @@
-# 근냥이짐 (IronCat) v1.3
+# 근냥이짐 (IronCat) v1.4
 
 운동 1개 = 30lb. 흑백 운동·식단·ATP 웹앱 + Google 로그인 동기화 + 그룹 + 순위 티어 + 알림.
 
@@ -29,6 +29,10 @@ netlify.toml, package.json, firebase.json, .firebaserc
    (그룹·순위·알림 저장소가 새로 생겨서 규칙을 안 바꾸면 그룹과 티어가 안 돼요)
 2. Netlify → ironcat-gym → **Drop new files** → `public` 폴더를 끌어다 놓기
 3. 사이트를 새로고침(필요하면 한 번 더). 앞으로 파일을 고치면 `public/sw.js`의 VERSION 숫자를 올리세요 (현재 ironcat-v1.2.0).
+
+## v1.4 추가
+- 그룹 운동 피드(`groups/{gid}/wfeed`): 운동 기록이 자동으로 그룹에 공유되고, 사람·날짜별로 묶여 보여요. 사진 인증을 나중에 더하면 피드에도 반영. 스위치로 끌 수 있어요.
+- 업데이트가 바로 반영되도록 js/html 캐시 정책 변경(v1.3.2).
 
 ## v1.3 추가
 - 공용 사전: 직접 입력한 음식(100g당 값)과 새 운동 이름이 Firestore `foods`, `exercises`에 저장되어 모든 사용자가 검색·자동완성으로 같이 써요. 많이 쓴 순서로 보여요. 올린 사람만 지울 수 있어요.

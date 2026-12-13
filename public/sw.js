@@ -1,5 +1,5 @@
 // 근냥이짐 오프라인 캐시 (앱 셸). 파일을 바꿔 배포하면 VERSION을 올리세요.
-const VERSION = 'ironcat-v1.3.2';
+const VERSION = 'ironcat-v1.4.0';
 const SHELL = ['./', 'index.html', 'cloud.js', 'groups.js', 'community.js', 'firebase-config.js', 'manifest.webmanifest', 'assets/hero.webp', 'assets/mascot.webp', 'assets/head.webp', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/fonts/bebas-neue.woff2', 'assets/fonts/jetbrains-mono-latin-400-normal.woff2', 'assets/fonts/jetbrains-mono-latin-600-normal.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

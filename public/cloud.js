@@ -277,7 +277,40 @@ async function start() {
     }
     for (const k of Object.keys(map)) if (!groups.some(g => g.id === k)) { delete map[k]; changed = true; }
     if (changed) try { localStorage.setItem(SHK, JSON.stringify(map)); } catch {}
-    if (added) IC.toast(`식단을 그룹 피드에 자동으로 공유했어요`);
+    const exAdded = await syncExFeed(S, groups, uid, name).catch(e => { console.warn('wfeed', e); return 0; });
+    if (added && exAdded) IC.toast('식단과 운동을 그룹 피드에 자동으로 공유했어요');
+    else if (added) IC.toast(`식단을 그룹 피드에 자동으로 공유했어요`);
+    else if (exAdded) IC.toast('운동을 그룹 피드에 자동으로 공유했어요');
+  }
+  // 운동 자동 공유: 오늘 운동 기록을 groups/{gid}/wfeed에 올림. 나중에 사진 인증을 더하면 피드도 고침
+  const SHX = 'ironcat_shared_ex';
+  async function syncExFeed(S, groups, uid, name) {
+    let map = {}; try { map = JSON.parse(localStorage.getItem(SHX)) || {}; } catch {}
+    const on = S.ui?.autoShareEx !== false, today = IC.util.today(), mk = window.IronCatGroups?.exDoc;
+    const ids = new Set(S.records.filter(r => r.id).map(r => String(r.id)));
+    const fresh = S.records.filter(r => r.date === today && r.id && !String(r.id).includes('/'));
+    let changed = false, added = 0;
+    for (const g of groups) {
+      const sh = map[g.id] || (map[g.id] = {});
+      for (const rid of Object.keys(sh)) {
+        if (ids.has(rid)) continue;
+        try { await F.deleteDoc(F.doc(db, 'groups', g.id, 'wfeed', uid + '_' + rid.slice(0, 100))); } catch {}
+        delete sh[rid]; changed = true;
+      }
+      if (!on || !mk) continue;
+      for (const r of fresh) {
+        const rid = String(r.id), ref = F.doc(db, 'groups', g.id, 'wfeed', uid + '_' + rid.slice(0, 100)), want = r.verified ? 'v' : 1;
+        if (sh[rid] === want || sh[rid] === 'v') continue;
+        try {
+          if (sh[rid]) { const d = { verified: true }; if (r.thumb && r.thumb.length < 115000) d.thumb = r.thumb; await F.updateDoc(ref, d); }
+          else { await F.setDoc(ref, mk(F, r, uid, name)); added++; }
+        } catch (e) { if (e.code !== 'permission-denied' && e.code !== 'not-found') { console.warn(e); continue; } }
+        sh[rid] = want; changed = true;
+      }
+    }
+    for (const k of Object.keys(map)) if (!groups.some(g => g.id === k)) { delete map[k]; changed = true; }
+    if (changed) try { localStorage.setItem(SHX, JSON.stringify(map)); } catch {}
+    return added;
   }
   async function refreshRank() {
     if (!user) return;

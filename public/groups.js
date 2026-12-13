@@ -1,5 +1,5 @@
-// 근냥이짐 그룹 — 초대 코드, 현황판, 채팅, 식단 피드, 공동 일정
-// Firestore: groups/{gid} · groupCodes/{CODE} · groups/{gid}/members|messages|feed|events
+// 근냥이짐 그룹 — 초대 코드, 현황판, 채팅, 식단 피드, 운동 피드, 공동 일정
+// Firestore: groups/{gid} · groupCodes/{CODE} · groups/{gid}/members|messages|feed|wfeed|events
 const IC = window.IronCat, U = IC.util, esc = U.esc;
 const $ = id => document.getElementById(id);
 const root = $('grp');
@@ -9,6 +9,16 @@ const VOTE = { yes: '참여', maybe: '미정', no: '불참' };
 const SHK = 'ironcat_shared';
 const loadSh = () => { try { return JSON.parse(localStorage.getItem(SHK)) || {}; } catch { return {}; } };
 const saveSh = m => { try { localStorage.setItem(SHK, JSON.stringify(m)); } catch {} };
+const SHX = 'ironcat_shared_ex';
+const loadShx = () => { try { return JSON.parse(localStorage.getItem(SHX)) || {}; } catch { return {}; } };
+const saveShx = m => { try { localStorage.setItem(SHX, JSON.stringify(m)); } catch {} };
+const SRC = { routine: '루틴', free: '자유 운동', proof: '사진 인증' };
+export function exDoc(F, r, uid, name) {
+  const d = { uid, name, recId: String(r.id).slice(0, 100), exName: String(r.name).slice(0, 40), source: SRC[r.source] ? r.source : 'free',
+    verified: !!r.verified, date: r.date, createdAt: F.serverTimestamp() };
+  if (r.thumb && r.thumb.length < 115000) d.thumb = r.thumb;
+  return d;
+}
 export function feedDoc(F, m, uid, name) {
   const d = { uid, name, mealId: String(m.id).slice(0, 100), mealName: String(m.name).slice(0, 60), grams: Math.min(10000, Math.max(0.1, Number(m.grams) || 100)),
     kcal: Math.min(100000, Math.max(0, Number(m.kcal) || 0)), date: m.date, createdAt: F.serverTimestamp() };
@@ -18,7 +28,7 @@ export function feedDoc(F, m, uid, name) {
 }
 
 let ctx = null, gid = null, pane = 'chat', unsub = [], lastKey = '';
-let G = { group: null, members: [], messages: [], feed: [], events: [], bans: [], err: null }, banUnsub = null;
+let G = { group: null, members: [], messages: [], feed: [], wfeed: [], events: [], bans: [], err: null }, banUnsub = null;
 
 const cloud = () => window.IronCatCloud || {};
 const groups = () => IC.get().groups || [];
@@ -27,7 +37,7 @@ const myName = () => String(IC.get().profile.name || '근냥이').slice(0, 20);
 const fmtDay = s => { const d = U.parse(s); return `${d.getMonth() + 1}/${d.getDate()} (${U.DN[d.getDay()]})`; };
 const fmtTime = ts => { const d = ts?.toDate ? ts.toDate() : null; if (!d) return ''; const t = U.iso(d) === U.today() ? '' : `${d.getMonth() + 1}/${d.getDate()} `; return t + d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }); };
 
-function stop() { unsub.forEach(f => { try { f(); } catch {} }); unsub = []; banUnsub?.(); banUnsub = null; G = { group: null, members: [], messages: [], feed: [], events: [], bans: [], err: null }; }
+function stop() { unsub.forEach(f => { try { f(); } catch {} }); unsub = []; banUnsub?.(); banUnsub = null; G = { group: null, members: [], messages: [], feed: [], wfeed: [], events: [], bans: [], err: null }; }
 
 // ---------- 전체 화면 ----------
 function paint() {
@@ -50,7 +60,7 @@ function paint() {
    <div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)">
     <div class="card"><div class="head"><div><h2>이번 달 현황판</h2><p>lb 순위 · 오늘 출석 · 연속 일수</p></div></div><div id="g-board"><p class="sub">불러오는 중…</p></div></div>
     <div class="card">
-     <div class="seg" id="g-pane" role="tablist"><button type="button" data-pane="chat">채팅</button><button type="button" data-pane="feed">식단 피드</button><button type="button" data-pane="events">운동 일정</button></div>
+     <div class="seg" id="g-pane" role="tablist"><button type="button" data-pane="chat">채팅</button><button type="button" data-pane="feed">식단 피드</button><button type="button" data-pane="wfeed">운동 피드</button><button type="button" data-pane="events">운동 일정</button></div>
      <div data-p="chat"><div class="msgs" id="g-msgs"></div>
       <form class="chatf" id="g-chat"><label class="icon-btn" for="g-img" title="사진 보내기" style="cursor:pointer"><svg class="ico"><use href="#i-up"/></svg></label><input id="g-img" type="file" accept="image/*" hidden>
       <input class="field" id="g-text" maxlength="500" autocomplete="off" placeholder="메시지 보내기"><button class="btn" type="submit">보내기</button></form>
@@ -58,6 +68,9 @@ function paint() {
      <div data-p="feed" hidden>
       <div class="set" style="margin-top:10px"><div><strong>식단 자동 공유</strong><p>식단을 기록하면 내 모든 그룹 피드에 자동으로 올라가요. 식단을 지우면 피드에서도 지워져요.</p></div><label class="sw"><input type="checkbox" id="g-auto" aria-label="식단 자동 공유"><i></i></label></div>
       <h3 style="margin-top:14px">오늘 내 식단</h3><div id="g-mymeals"></div><hr><div id="g-feed"></div></div>
+     <div data-p="wfeed" hidden>
+      <div class="set" style="margin-top:10px"><div><strong>운동 자동 공유</strong><p>운동을 기록하면 내 모든 그룹 피드에 자동으로 올라가요. 사진 인증도 함께 보여요. 기록을 지우면 피드에서도 지워져요.</p></div><label class="sw"><input type="checkbox" id="g-autoex" aria-label="운동 자동 공유"><i></i></label></div>
+      <h3 style="margin-top:14px">오늘 내 운동</h3><div id="g-myex"></div><hr><div id="g-wfeed"></div></div>
      <div data-p="events" hidden>
       <form id="g-ev" style="margin-top:14px"><div class="row"><label class="lab" for="ev-title">일정 이름</label><input class="field" id="ev-title" maxlength="40" required placeholder="예: 토요일 하체 같이 하기"></div>
        <div class="g2"><div><label class="lab" for="ev-date">날짜</label><input class="field" id="ev-date" type="date" required></div><div><label class="lab" for="ev-time">시간</label><input class="field" id="ev-time" type="time" required value="19:00"></div></div>
@@ -84,7 +97,7 @@ function setPane(p) {
   root.querySelectorAll('[data-p]').forEach(d => d.hidden = d.dataset.p !== p);
   if (p === 'chat') scrollMsgs(true);
 }
-function paintAll() { paintHead(); paintBoard(); paintMsgs(); paintFeed(); paintEvents(); }
+function paintAll() { paintHead(); paintBoard(); paintMsgs(); paintFeed(); paintWFeed(); paintEvents(); }
 
 // ---------- 실시간 구독 ----------
 function listen() {
@@ -92,7 +105,7 @@ function listen() {
   const { F, db } = ctx, g = F.doc(db, 'groups', gid);
   const err = e => { console.warn(e); G.err = e.code === 'permission-denied' ? 'removed' : 'error'; paintHead(); };
   unsub.push(F.onSnapshot(g, s => {
-    G.group = s.exists() ? s.data() : null; G.err = s.exists() ? null : 'deleted'; paintHead(); paintMsgs(); paintFeed();
+    G.group = s.exists() ? s.data() : null; G.err = s.exists() ? null : 'deleted'; paintHead(); paintMsgs(); paintFeed(); paintWFeed();
     if (G.group?.ownerUid === me().uid && !banUnsub) banUnsub = F.onSnapshot(F.collection(g, 'bans'), b => { G.bans = b.docs.map(d => ({ uid: d.id, ...d.data() })); paintBoard(); }, () => {});
   }, err));
   unsub.push(F.onSnapshot(F.collection(g, 'members'), s => { G.members = s.docs.map(d => ({ uid: d.id, ...d.data() })); paintBoard(); paintHead(); }, err));
@@ -100,6 +113,8 @@ function listen() {
     G.messages = s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })).reverse(); paintMsgs(); }, err));
   unsub.push(F.onSnapshot(F.query(F.collection(g, 'feed'), F.orderBy('createdAt', 'desc'), F.limit(40)), s => {
     G.feed = s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); paintFeed(); }, err));
+  unsub.push(F.onSnapshot(F.query(F.collection(g, 'wfeed'), F.orderBy('createdAt', 'desc'), F.limit(50)), s => {
+    G.wfeed = s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); paintWFeed(); }, err));
   unsub.push(F.onSnapshot(F.query(F.collection(g, 'events'), F.where('date', '>=', U.today()), F.orderBy('date'), F.limit(30)), s => {
     G.events = s.docs.map(d => ({ id: d.id, ...d.data() })); paintEvents(); }, err));
 }
@@ -111,7 +126,7 @@ function paintHead() {
   const g = curGroup();
   if (G.err === 'deleted' || G.err === 'removed') {
     el.innerHTML = `<div class="gerr" style="flex:1">${G.err === 'deleted' ? '이 그룹은 삭제되었어요.' : '이 그룹에서 나왔거나 관리자가 내보냈어요.'}<div class="btns" style="justify-content:center"><button class="btn ghost" type="button" data-gforget="1">목록에서 지우기</button></div></div>`;
-    ['g-board', 'g-msgs', 'g-feed', 'g-events', 'g-mymeals'].forEach(id => { const x = $(id); if (x) x.innerHTML = ''; });
+    ['g-board', 'g-msgs', 'g-feed', 'g-events', 'g-mymeals', 'g-wfeed', 'g-myex'].forEach(id => { const x = $(id); if (x) x.innerHTML = ''; });
     return;
   }
   const owner = G.group?.ownerUid === me().uid;
@@ -161,6 +176,23 @@ function paintFeed() {
     : '<p class="sub">오늘 기록한 식단이 없어요. 식단 탭에서 먼저 기록하세요.</p>';
   el.innerHTML = '<h3 style="margin-bottom:6px">그룹 식단 피드</h3>' + (G.feed.length ? G.feed.map(f => `<div class="feedi">${f.thumb ? `<img src="${esc(f.thumb)}" alt="${esc(f.mealName)} 사진">` : ''}<div class="i"><strong>${esc(f.name)} · ${esc(f.mealName)} ${Number(f.grams)}g</strong><small>${fmtDay(f.date)} ${U.PERIODS[f.period] || ''} · ${Math.round(f.kcal)} kcal · ${fmtTime(f.createdAt)}</small></div>
     ${f.uid === me().uid || owner ? `<button type="button" class="x" data-gdelfeed="${esc(f.id)}" aria-label="피드에서 삭제"><svg class="ico"><use href="#i-x"/></svg></button>` : ''}</div>`).join('') : '<p class="sub">아직 공유된 식단이 없어요.</p>');
+}
+function paintWFeed() {
+  const my = $('g-myex'), el = $('g-wfeed'); if (!el || G.err || !me()) return;
+  const shared = new Set(G.wfeed.filter(f => f.uid === me().uid).map(f => f.recId)), owner = G.group?.ownerUid === me().uid;
+  const auto = $('g-autoex'); if (auto && document.activeElement !== auto) auto.checked = IC.get().ui?.autoShareEx !== false;
+  const recs = IC.get().records.filter(r => r.date === U.today() && r.id);
+  my.innerHTML = recs.length ? recs.map(r => `<div class="feedi">${r.thumb ? `<img src="${esc(r.thumb)}" alt="">` : ''}<div class="i"><strong>${esc(r.name)} · +30lb</strong><small>${SRC[r.source] || '자유 운동'}${r.verified ? ' · 인증됨' : ''}</small></div>
+    <button class="btn ${shared.has(r.id) ? 'ghost' : ''} sm" type="button" data-gshareex="${esc(r.id)}" ${shared.has(r.id) ? 'disabled' : ''}>${shared.has(r.id) ? '공유됨' : '공유'}</button></div>`).join('')
+    : '<p class="sub">오늘 기록한 운동이 없어요. 홈이나 운동 탭에서 먼저 기록하세요.</p>';
+  // 같은 사람·같은 날짜끼리 묶어서 보여 줌
+  const days = [];
+  for (const f of G.wfeed) { const k = f.uid + '|' + f.date, last = days[days.length - 1]; if (last && last.k === k) last.items.push(f); else days.push({ k, items: [f] }); }
+  el.innerHTML = '<h3 style="margin-bottom:6px">그룹 운동 피드</h3>' + (days.length ? days.map(({ items }) => {
+    const f0 = items[0], pic = items.find(f => f.thumb);
+    return `<div class="feedi" style="align-items:flex-start">${pic ? `<img src="${esc(pic.thumb)}" alt="${esc(f0.name)}님의 운동 인증 사진">` : ''}<div class="i"><strong>${esc(f0.name)} · ${items.length}개 운동 · +${items.length * 30}lb</strong><small>${fmtDay(f0.date)} · ${fmtTime(f0.createdAt)}</small>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${items.map(f => `<span class="chip" style="display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 10px;font-size:12.5px">${esc(f.exName)}${f.verified ? ' ✓' : ''}${f.uid === me().uid || owner ? `<button type="button" class="x" style="width:20px;height:20px" data-gdelwfeed="${esc(f.id)}" aria-label="${esc(f.exName)} 피드에서 삭제"><svg class="ico"><use href="#i-x"/></svg></button>` : ''}</span>`).join('')}</div></div></div>`;
+  }).join('') : '<p class="sub">아직 공유된 운동이 없어요.</p>');
 }
 function paintEvents() {
   const el = $('g-events'); if (!el || G.err) return;
@@ -241,6 +273,7 @@ root.addEventListener('submit', async e => {
 });
 root.addEventListener('change', e => {
   if (e.target.id === 'g-auto') { const on = e.target.checked; IC.mutate(s => { s.ui.autoShare = on; }); IC.toast(on ? '식단 자동 공유를 켰어요. 오늘 식단부터 그룹 피드에 올라가요' : '식단 자동 공유를 껐어요'); return; }
+  if (e.target.id === 'g-autoex') { const on = e.target.checked; IC.mutate(s => { s.ui.autoShareEx = on; }); IC.toast(on ? '운동 자동 공유를 켰어요. 오늘 운동부터 그룹 피드에 올라가요' : '운동 자동 공유를 껐어요'); return; }
   if (e.target.id === 'g-img') $('g-imgname').textContent = e.target.files?.[0] ? '사진 선택됨: ' + e.target.files[0].name + ' — 보내기를 누르세요' : ''; });
 root.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || !me()) return;
@@ -276,6 +309,14 @@ root.addEventListener('click', async e => {
     if (d.gunban) { await F.deleteDoc(F.doc(db, 'groups', gid, 'bans', d.gunban)); IC.toast('추방을 해제했어요. 이제 초대 코드로 다시 들어올 수 있어요'); return; }
     if (d.gdelmsg) { const m = G.messages.find(x => x.id === d.gdelmsg); if (m && m.uid !== me().uid && !await IC.ask('채팅 삭제', `${m.name}님의 메시지를 삭제할까요?`, '삭제')) return; await F.deleteDoc(F.doc(db, 'groups', gid, 'messages', d.gdelmsg)); return; }
     if (d.gdelfeed) { const f = G.feed.find(x => x.id === d.gdelfeed); if (f && f.uid !== me().uid && !await IC.ask('피드 삭제', `${f.name}님의 식단 공유를 삭제할까요?`, '삭제')) return; await F.deleteDoc(F.doc(db, 'groups', gid, 'feed', d.gdelfeed)); return; }
+    if (d.gdelwfeed) { const f = G.wfeed.find(x => x.id === d.gdelwfeed); if (f && f.uid !== me().uid && !await IC.ask('피드 삭제', `${f.name}님의 운동 공유를 삭제할까요?`, '삭제')) return; await F.deleteDoc(F.doc(db, 'groups', gid, 'wfeed', d.gdelwfeed)); return; }
+    if (d.gshareex) {
+      const r = IC.get().records.find(x => x.id === d.gshareex); if (!r) return;
+      busy(b, true);
+      await F.setDoc(F.doc(db, 'groups', gid, 'wfeed', me().uid + '_' + String(r.id).slice(0, 100)), exDoc(F, r, me().uid, myName()));
+      const sh = loadShx(); (sh[gid] = sh[gid] || {})[String(r.id)] = r.verified ? 'v' : 1; saveShx(sh);
+      IC.toast('그룹 운동 피드에 공유했어요'); return;
+    }
     if (d.gdelev) { if (await IC.ask('일정 삭제', '이 일정을 지울까요?', '삭제')) await F.deleteDoc(F.doc(db, 'groups', gid, 'events', d.gdelev)); return; }
     if (d.gvote) { const ev = G.events.find(x => x.id === d.gvote), cur = ev?.votes?.[me().uid]; await F.updateDoc(F.doc(db, 'groups', gid, 'events', d.gvote), { ['votes.' + me().uid]: cur === d.v ? F.deleteField() : d.v }); return; }
     if (d.gshare) {
@@ -290,10 +331,10 @@ root.addEventListener('click', async e => {
 
 // index.html이 다시 그릴 때마다 불러요. 그룹 목록·로그인 상태가 바뀐 경우에만 새로 그려요(채팅 입력이 지워지지 않게).
 window.IronCatGroups = {
-  feedDoc,
+  feedDoc, exDoc,
   refresh() {
     const key = JSON.stringify([cloud().status, me()?.uid, groups(), gid]);
-    if (key !== lastKey) paint(); else if (gid !== 'new' && me()) paintFeed();
+    if (key !== lastKey) paint(); else if (gid !== 'new' && me()) { paintFeed(); paintWFeed(); }
   }
 };
 window.addEventListener('ironcat-auth', () => { ctx = cloud().ctx; paint(); });

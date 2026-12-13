@@ -1,5 +1,5 @@
 rules_version = '2';
-// 근냥이짐 Firestore 보안 규칙 (v1.3)
+// 근냥이짐 Firestore 보안 규칙 (v1.4)
 // - users/{uid}: 본인만 읽기·쓰기. 필드 이름·타입·범위 검사
 // - stats/{월}/users/{uid}: 순위표. 로그인한 사람은 읽기, 쓰기는 본인만 (lb는 30의 배수)
 // - groups: 초대 코드를 아는 사람만 가입(추방된 사람은 불가), 멤버만 읽기.
@@ -195,6 +195,25 @@ service cloud.firestore {
         allow delete: if isMember(gid) && (resource.data.uid == request.auth.uid || groupOwner(gid) == request.auth.uid);
       }
 
+      // 운동 피드: 내 운동 기록 공유. 나중에 사진 인증을 더할 때만 본인이 고칠 수 있음
+      match /wfeed/{pid} {
+        allow read: if isMember(gid);
+        allow create: if isMember(gid)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'recId', 'exName', 'source', 'verified', 'date', 'thumb', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && pid == request.auth.uid + '_' + request.resource.data.recId
+          && str(request.resource.data, 'name', 1, 20) && str(request.resource.data, 'exName', 1, 40)
+          && str(request.resource.data, 'recId', 1, 100)
+          && request.resource.data.source in ['routine', 'free', 'proof']
+          && request.resource.data.verified is bool
+          && isDate(request.resource.data.date)
+          && optImg(request.resource.data, 'thumb')
+          && created(request.resource.data);
+        allow update: if isMember(gid) && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verified', 'thumb'])
+          && request.resource.data.verified is bool && optImg(request.resource.data, 'thumb');
+        allow delete: if isMember(gid) && (resource.data.uid == request.auth.uid || groupOwner(gid) == request.auth.uid);
+      }
       match /feed/{pid} {
         allow read: if isMember(gid);
         allow create: if isMember(gid)
