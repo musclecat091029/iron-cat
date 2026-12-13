@@ -9,3 +9,6 @@ window.IRONCAT_FIREBASE = {
   appId: "1:916059483567:web:ff4b7f28768e017de2135a",
   measurementId: "G-BXF5RB12HF"
 };
+
+// 백그라운드 알림 서버(Netlify 함수) 주소. 앱은 Firebase Hosting, 알림 서버는 Netlify에 있어요.
+window.IRONCAT_PUSH_API = "https://ironcat-gym.netlify.app/.netlify/functions";

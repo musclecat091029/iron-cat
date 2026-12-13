@@ -4,6 +4,7 @@
 // 사진 썸네일은 이 기기에만 남고 서버로 보내지 않습니다.
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const PUSH_API = (window.IRONCAT_PUSH_API || '/.netlify/functions').replace(/\/$/, '');
 const cfg = window.IRONCAT_FIREBASE || {};
 const IC = window.IronCat;
 const $ = id => document.getElementById(id);
@@ -69,7 +70,11 @@ function fromUserDoc(d, L) {
     routines: d.routines ?? L.routines, alarms: d.alarms ?? L.alarms, ui: d.ui ?? L.ui, pacer: d.pacer ?? L.pacer,
     nag: d.nag ?? L.nag, groups: d.groups ?? L.groups };
 }
-const withThumbs = (items, local) => { const t = new Map(local.filter(x => x.thumb).map(x => [x.id, x.thumb])); return items.map(x => t.get(x.id) ? { ...x, thumb: t.get(x.id) } : x); };
+// 사진·기록 시각처럼 기기에만 있는 값은 클라우드 데이터로 덮어써도 유지
+const withThumbs = (items, local) => {
+  const t = new Map(local.map(x => [x.id, x]));
+  return items.map(x => { const l = t.get(x.id); if (!l) return x; const o = { ...x }; if (l.thumb) o.thumb = l.thumb; if (l.createdAt && !o.createdAt) o.createdAt = l.createdAt; return o; });
+};
 const byTime = (a, b) => (a.createdAt || 0) - (b.createdAt || 0);
 
 // ---------- 시작 ----------
@@ -241,8 +246,38 @@ async function start() {
       try { await F.updateDoc(F.doc(db, 'groups', g.id, 'members', user.uid), { ...ms, updatedAt: F.serverTimestamp() }); socialCache['g_' + g.id] = mj; }
       catch (e) { socialCache['g_' + g.id] = mj; if (e.code !== 'not-found' && e.code !== 'permission-denied') console.warn(e); }
     }
+    await syncFeed(S).catch(e => console.warn('feed', e));
     if (S.push?.on) await savePushPrefs();
     if (statChanged || Date.now() - rankAt > 5 * 60e3) await refreshRank();
+  }
+  // 식단 자동 공유: 오늘 기록한 식단을 내 그룹 피드에 올리고, 지운 식단은 피드에서도 지움
+  const SHK = 'ironcat_shared';
+  async function syncFeed(S) {
+    const groups = S.groups || []; if (!groups.length) return;
+    let map = {}; try { map = JSON.parse(localStorage.getItem(SHK)) || {}; } catch {}
+    const on = S.ui?.autoShare !== false, today = IC.util.today(), uid = user.uid, name = String(S.profile.name || '근냥이').slice(0, 20);
+    const ids = new Set(S.meals.map(m => String(m.id)));
+    const fresh = S.meals.filter(m => m.date === today);
+    const mk = window.IronCatGroups?.feedDoc;
+    let changed = false, added = 0;
+    for (const g of groups) {
+      const sh = map[g.id] || (map[g.id] = {});
+      for (const mid of Object.keys(sh)) {
+        if (ids.has(mid)) continue;
+        try { await F.deleteDoc(F.doc(db, 'groups', g.id, 'feed', uid + '_' + mid.slice(0, 100))); } catch {}
+        delete sh[mid]; changed = true;
+      }
+      if (!on || !mk) continue;
+      for (const m of fresh) {
+        const mid = String(m.id); if (sh[mid] || mid.includes('/')) continue;
+        try { await F.setDoc(F.doc(db, 'groups', g.id, 'feed', uid + '_' + mid.slice(0, 100)), mk(F, m, uid, name)); added++; }
+        catch (e) { if (e.code !== 'permission-denied') { console.warn(e); continue; } }
+        sh[mid] = 1; changed = true;
+      }
+    }
+    for (const k of Object.keys(map)) if (!groups.some(g => g.id === k)) { delete map[k]; changed = true; }
+    if (changed) try { localStorage.setItem(SHK, JSON.stringify(map)); } catch {}
+    if (added) IC.toast(`식단을 그룹 피드에 자동으로 공유했어요`);
   }
   async function refreshRank() {
     if (!user) return;
@@ -272,7 +307,7 @@ async function start() {
   async function checkPushServer() {
     if (!pushSupported()) return pushUI('이 브라우저는 백그라운드 알림을 지원하지 않아요. (아이폰은 홈 화면에 추가한 앱에서만 돼요)', false);
     try {
-      const r = await fetch('/.netlify/functions/push-key', { cache: 'no-store' });
+      const r = await fetch(PUSH_API + '/push-key', { cache: 'no-store' });
       if (!r.ok) throw 0;
       serverKey = (await r.json()).publicKey;
       if (!serverKey) throw 0;
@@ -357,7 +392,7 @@ async function start() {
     pushPrefs() { savePushPrefs().catch(e => console.warn(e)); },
     async pushTest() {
       if (!user || !IC.get().push?.on) return;
-      try { const t = await user.getIdToken(); await fetch('/.netlify/functions/push-test', { method: 'POST', headers: { authorization: 'Bearer ' + t } }); } catch {}
+      try { const t = await user.getIdToken(); await fetch(PUSH_API + '/push-test', { method: 'POST', headers: { authorization: 'Bearer ' + t } }); } catch {}
     },
     refreshRank: () => refreshRank()
   });

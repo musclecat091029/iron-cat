@@ -1,7 +1,7 @@
 // 근냥이짐 오프라인 캐시 (앱 셸). 파일을 바꿔 배포하면 VERSION을 올리세요.
-const VERSION = 'ironcat-v1.2.0';
-const SHELL = ['./', 'index.html', 'cloud.js', 'groups.js', 'firebase-config.js', 'manifest.webmanifest', 'assets/hero.webp', 'assets/mascot.webp', 'assets/head.webp', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/fonts/bebas-neue.woff2', 'assets/fonts/jetbrains-mono-latin-400-normal.woff2', 'assets/fonts/jetbrains-mono-latin-600-normal.woff2'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+const VERSION = 'ironcat-v1.3.2';
+const SHELL = ['./', 'index.html', 'cloud.js', 'groups.js', 'community.js', 'firebase-config.js', 'manifest.webmanifest', 'assets/hero.webp', 'assets/mascot.webp', 'assets/head.webp', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/fonts/bebas-neue.woff2', 'assets/fonts/jetbrains-mono-latin-400-normal.woff2', 'assets/fonts/jetbrains-mono-latin-600-normal.woff2'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -12,6 +12,11 @@ self.addEventListener('fetch', e => {
   if (url.pathname.startsWith('/__/') || url.pathname.startsWith('/.netlify/')) return;
   if (req.mode === 'navigate') { // 페이지: 네트워크 우선, 실패 시 캐시
     e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put('index.html', c)); return r; }).catch(() => caches.match('index.html')));
+    return;
+  }
+  // 앱 코드(js·json·manifest): 항상 새 버전 우선, 오프라인일 때만 캐시
+  if (url.origin === location.origin && /\.(js|json|webmanifest)$/.test(url.pathname)) {
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) { const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); } return r; }).catch(() => caches.match(req)));
     return;
   }
   // 이미지·폰트 등: 캐시 우선, 없으면 네트워크 후 저장

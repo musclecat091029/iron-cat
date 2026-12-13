@@ -57,3 +57,18 @@ export const NAG = {
   hard: ['YEAH BUDDY! 아직 0lb라니, 바벨이 울고 있어요.', '근손실 경보 발령! 지금 당장 일어나세요.', 'LIGHT WEIGHT, BABY! 핑계는 무게가 없어요.', '근냥이 화났다. 소파에서 내려와 스쿼트 10개!', '오늘도 쉬면 원판이 다 빠져요. 지금 움직여!']
 };
 export const pick = a => a[Math.floor(Math.random() * a.length)];
+
+// 앱(Firebase Hosting)에서 이 서버를 부를 수 있게 허용하는 주소 목록
+const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://ironcat-150b3.web.app,https://ironcat-150b3.firebaseapp.com,https://ironcat-gym.netlify.app,http://localhost:5000')
+  .split(',').map(s => s.trim()).filter(Boolean);
+export function corsHeaders(req) {
+  const o = req.headers.get('origin') || '';
+  return {
+    'access-control-allow-origin': ORIGINS.includes(o) ? o : ORIGINS[0],
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-headers': 'authorization, content-type',
+    'access-control-max-age': '86400',
+    vary: 'origin',
+    'cache-control': 'no-store'
+  };
+}

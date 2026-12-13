@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>근냥이짐 — 새 주소로 이동</title>
+<meta name="claude:search" content="근냥이짐 앱이 새 주소로 옮겨졌음을 알리고 자동으로 이동시키는 안내 페이지입니다.">
+<meta http-equiv="refresh" content="2;url=https://ironcat-150b3.web.app/">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#fff;font:16px/1.6 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;text-align:center;padding:24px}a{color:#fff}h1{font-size:26px;margin:0 0 8px}p{color:#aaa;margin:6px 0}</style>
+</head>
+<body>
+<main><h1>근냥이짐이 새 주소로 옮겨졌어요</h1>
+<p>잠시 후 자동으로 이동해요.</p>
+<p><a id="go" href="https://ironcat-150b3.web.app/">https://ironcat-150b3.web.app</a></p>
+<p>로그인해서 쓰던 기록은 새 주소에서 같은 Google 계정으로 로그인하면 그대로 보여요.</p></main>
+<script>{const u='https://ironcat-150b3.web.app/'+location.hash;document.getElementById('go').href=u;setTimeout(()=>location.replace(u),1500);
+// 예전 주소에 남은 앱 캐시 정리
+try{navigator.serviceWorker?.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()))}catch{}}</script>
+</body>
+</html>

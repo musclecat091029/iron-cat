@@ -1,9 +1,11 @@
 rules_version = '2';
-// 근냥이짐 Firestore 보안 규칙 (v1.2)
+// 근냥이짐 Firestore 보안 규칙 (v1.3)
 // - users/{uid}: 본인만 읽기·쓰기. 필드 이름·타입·범위 검사
 // - stats/{월}/users/{uid}: 순위표. 로그인한 사람은 읽기, 쓰기는 본인만 (lb는 30의 배수)
-// - groups: 초대 코드를 아는 사람만 가입, 멤버만 읽기. 채팅·피드·일정은 멤버만, 지우기는 본인(또는 방장)
+// - groups: 초대 코드를 아는 사람만 가입(추방된 사람은 불가), 멤버만 읽기.
+//   관리자(그룹을 만든 사람)는 멤버 추방·추방 해제, 모든 채팅·피드·일정 삭제 가능
 // - pushSubs/{uid}: 본인 알림 설정. 서버(관리자 키)는 규칙과 상관없이 접근
+// - foods / exercises: 공용 사전. 로그인한 사람은 읽기·새 항목 올리기·사용 횟수 +1, 올린 사람만 삭제
 // - 그 밖의 경로(_server 등)는 모두 거부
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -87,6 +89,35 @@ service cloud.firestore {
         && stamped(request.resource.data);
     }
 
+    // ---------- 공용 사전 (음식 · 운동) ----------
+    function bumpOnly() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count', 'updatedAt'])
+        && request.resource.data.count == resource.data.count + 1
+        && stamped(request.resource.data);
+    }
+    match /foods/{fid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && fid.size() <= 200
+        && request.resource.data.keys().hasOnly(['name', 'kcal', 'carbs', 'protein', 'fat', 'by', 'count', 'createdAt', 'updatedAt'])
+        && str(request.resource.data, 'name', 1, 30)
+        && reqNum(request.resource.data, 'kcal', 0, 900)
+        && reqNum(request.resource.data, 'carbs', 0, 100) && reqNum(request.resource.data, 'protein', 0, 100) && reqNum(request.resource.data, 'fat', 0, 100)
+        && request.resource.data.by == request.auth.uid && request.resource.data.count == 1
+        && created(request.resource.data) && stamped(request.resource.data);
+      allow update: if signedIn() && bumpOnly();
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
+    match /exercises/{eid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && eid.size() <= 200
+        && request.resource.data.keys().hasOnly(['name', 'by', 'count', 'createdAt', 'updatedAt'])
+        && str(request.resource.data, 'name', 1, 40)
+        && request.resource.data.by == request.auth.uid && request.resource.data.count == 1
+        && created(request.resource.data) && stamped(request.resource.data);
+      allow update: if signedIn() && bumpOnly();
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
+
     // ---------- 알림 설정 (서버가 읽어서 보냄) ----------
     match /pushSubs/{uid} {
       allow read, delete: if isOwner(uid);
@@ -143,6 +174,7 @@ service cloud.firestore {
         // 가입: 본인만, 그 그룹의 올바른 초대 코드를 가지고 있을 때
         allow create: if isOwner(uid) && validMember(request.resource.data)
           && request.resource.data.joinedAt == request.time
+          && !exists(/databases/$(database)/documents/groups/$(gid)/bans/$(uid))
           && getAfter(/databases/$(database)/documents/groupCodes/$(request.resource.data.code)).data.gid == gid;
         allow update: if isOwner(uid) && validMember(request.resource.data)
           && request.resource.data.code == resource.data.code && request.resource.data.joinedAt == resource.data.joinedAt;
@@ -160,7 +192,7 @@ service cloud.firestore {
           && (request.resource.data.text.size() > 0 || ('img' in request.resource.data))
           && optImg(request.resource.data, 'img')
           && created(request.resource.data);
-        allow delete: if isMember(gid) && resource.data.uid == request.auth.uid;
+        allow delete: if isMember(gid) && (resource.data.uid == request.auth.uid || groupOwner(gid) == request.auth.uid);
       }
 
       match /feed/{pid} {
@@ -175,7 +207,17 @@ service cloud.firestore {
           && isDate(request.resource.data.date)
           && optImg(request.resource.data, 'thumb')
           && created(request.resource.data);
-        allow delete: if isMember(gid) && resource.data.uid == request.auth.uid;
+        allow delete: if isMember(gid) && (resource.data.uid == request.auth.uid || groupOwner(gid) == request.auth.uid);
+      }
+
+      // 추방 목록: 관리자만 만들고 지움. 추방된 본인은 자기 기록만 확인 가능(참여 시 안내용)
+      match /bans/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || groupOwner(gid) == request.auth.uid);
+        allow create: if signedIn() && groupOwner(gid) == request.auth.uid && uid != request.auth.uid
+          && request.resource.data.keys().hasOnly(['name', 'createdAt'])
+          && optStr(request.resource.data, 'name', 20)
+          && created(request.resource.data);
+        allow delete: if signedIn() && groupOwner(gid) == request.auth.uid;
       }
 
       match /events/{eid} {

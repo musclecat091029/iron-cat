@@ -206,7 +206,7 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
     <div class="card">
       <div class="head"><div><h2>오늘의 루틴</h2><p id="r-label">체크하면 바로 기록돼요.</p></div><span class="tag" id="r-prog">0 / 0</span></div>
       <div class="rlist" id="r-list"></div>
-      <form class="quick" id="f-free"><input class="field" id="free-name" maxlength="40" required placeholder="자유 운동 추가 (예: 자전거)" aria-label="자유 운동 종목"><button class="btn" type="submit">+30lb</button></form>
+      <form class="quick" id="f-free"><input class="field" id="free-name" list="ex-list" autocomplete="off" maxlength="40" required placeholder="자유 운동 추가 (예: 자전거)" aria-label="자유 운동 종목"><button class="btn" type="submit">+30lb</button></form>
     </div>
     <div class="card mascot">
       <span class="eyebrow">YOUR TRAINING PARTNER</span>
@@ -255,7 +255,7 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
       <div class="head"><div><h2 id="rf-title">새 루틴 만들기</h2><p>반복할 요일을 고르면 그날 홈에 나타나요.</p></div></div>
       <form id="f-routine">
         <input type="hidden" id="rf-id">
-        <div class="row"><label class="lab" for="rf-name">운동 종목</label><input class="field" id="rf-name" maxlength="40" required placeholder="예: 벤치프레스"></div>
+        <div class="row"><label class="lab" for="rf-name">운동 종목</label><input class="field" id="rf-name" list="ex-list" autocomplete="off" maxlength="40" required placeholder="예: 벤치프레스"><datalist id="ex-list"></datalist></div>
         <label class="lab">반복 요일</label>
         <div class="chips" role="group" aria-label="반복 요일" id="rf-days"></div>
         <div class="btns"><button class="btn" type="submit" id="rf-save">루틴 저장</button><button class="btn ghost" type="button" id="rf-reset">초기화</button></div>
@@ -362,7 +362,7 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
         <div class="row" style="margin-top:12px"><label class="lab" for="mf-photo">식단 사진 (선택)</label><input class="field" id="mf-photo" type="file" accept="image/*"></div>
         <button class="btn" type="submit" style="width:100%">기록하고 ATP 계산하기</button>
       </form>
-      <p class="small" style="margin-top:10px">음식 영양값은 100g당 대략적인 참고치예요(조리법·제품에 따라 달라요). 정확한 값은 포장지 영양성분표나 식품영양성분 DB를 확인하세요. 목록에 없으면 "직접 입력"을 쓰면 다음부터 맨 위에 나와요.</p>
+      <p class="small" style="margin-top:10px">음식 영양값은 100g당 대략적인 참고치예요(조리법·제품에 따라 달라요). 목록에 없으면 "직접 입력"을 쓰세요. 로그인한 상태라면 공용 음식 사전에도 올라가서 다른 사람들도 쓸 수 있어요. 다른 사람이 올린 값은 확인되지 않은 값이니 참고만 하세요.</p>
     </div>
     <div class="card">
       <div class="totals"><div><h2>하루 합계</h2><p class="note" id="day-n">0개 기록</p></div><span class="big" id="day-kcal">0 KCAL</span></div>
@@ -476,7 +476,7 @@ textarea.field{min-height:110px;font:13px var(--mono);resize:vertical}
 </section>
 
 <style>.foot{margin-top:28px;color:#5e5e5e;font-size:12px;line-height:1.7}</style>
-<footer class="foot">IRONCAT · 근냥이짐 v1.2 · 기록은 이 기기에 저장되고, 로그인하면 Google 계정에도 저장돼요. 30lb는 실제 들어 올린 무게가 아닌 게임 점수예요. 생명과학 계산은 탄수화물을 모두 포도당으로 보고 포도당 1분자당 32 ATP를 가정한 교육용 단순화 모형입니다.</footer>
+<footer class="foot">IRONCAT · 근냥이짐 v1.3.2 · 기록은 이 기기에 저장되고, 로그인하면 Google 계정에도 저장돼요. 30lb는 실제 들어 올린 무게가 아닌 게임 점수예요. 생명과학 계산은 탄수화물을 모두 포도당으로 보고 포도당 1분자당 32 ATP를 가정한 교육용 단순화 모형입니다.</footer>
 </main>
 </div>
 
@@ -865,7 +865,7 @@ function renderSettings(){
  $('nt-perm').hidden=np!=='default';
 }
 function renderGroup(){try{window.IronCatGroups?.refresh()}catch(e){console.error(e)}}
-function render(){renderTop();renderHome();renderRoutines();renderDiet();renderSettings();renderGroup()}
+function render(){renderTop();renderHome();renderRoutines();renderDiet();renderSettings();renderGroup();try{exOptions()}catch{}}
 function setTab(t){
  if(!['home','workout','diet','group','settings'].includes(t))return;tab=t;
  document.querySelectorAll('[data-tab]').forEach(b=>{if(b.closest('.nav,.tabbar')){b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}});
@@ -881,6 +881,7 @@ $('rf-reset').onclick=resetRoutine;
 $('f-routine').onsubmit=e=>{e.preventDefault();const name=$('rf-name').value.trim(),days=[...document.querySelectorAll('input[name=rday]:checked')].map(i=>+i.value);
  if(!name)return toast('운동 종목을 입력해 주세요');if(!days.length)return toast('요일을 하나 이상 골라 주세요');
  const id=$('rf-id').value;if(id){const r=S.routines.find(x=>x.id===id);if(r){r.name=name;r.days=days}}else S.routines.push({id:uid(),name,days});
+ try{window.IronCatCommunity?.addExercise(name)}catch{}
  save();resetRoutine();render();toast(id?'루틴을 수정했어요':'루틴을 저장했어요')};
 
 // ---------- 클릭 위임 ----------
@@ -901,7 +902,12 @@ document.addEventListener('click',async e=>{
 });
 $('m-prev').onclick=()=>{viewMonth=new Date(viewMonth.getFullYear(),viewMonth.getMonth()-1,1);selDate=iso(viewMonth);renderCal()};
 $('m-next').onclick=()=>{viewMonth=new Date(viewMonth.getFullYear(),viewMonth.getMonth()+1,1);selDate=iso(viewMonth);renderCal()};
-$('f-free').onsubmit=e=>{e.preventDefault();if(addRecord($('free-name').value,'free'))$('free-name').value=''};
+$('f-free').onsubmit=e=>{e.preventDefault();const n=$('free-name').value;if(addRecord(n,'free')){$('free-name').value='';try{window.IronCatCommunity?.addExercise(n)}catch{}}};
+// 운동 이름 자동완성: 기본 목록 + 다른 사람들이 쓴 운동
+const EX_BASE=['스쿼트','데드리프트','벤치프레스','오버헤드프레스','바벨로우','풀업','턱걸이','푸시업','딥스','런지','레그프레스','레그컬','레그익스텐션','랫풀다운','시티드로우','덤벨컬','해머컬','트라이셉스 익스텐션','사이드 레터럴 레이즈','인클라인 벤치프레스','힙쓰러스트','카프레이즈','플랭크','크런치','레그레이즈','버피','마운틴클라이머','점핑잭','러닝','걷기','인터벌 러닝','자전거','실내 사이클','줄넘기','수영','등산','계단 오르기','로잉머신','요가','필라테스','스트레칭','폼롤러'];
+function exOptions(){const c=Object.values(window.IronCatCommunity?.exercises||{}).filter(x=>x&&x.name).sort((a,b)=>b.count-a.count).map(x=>x.name);
+ const seen=new Set(),all=[...S.routines.map(r=>r.name),...c,...EX_BASE].filter(n=>{const k=norm(n);if(seen.has(k))return false;seen.add(k);return true}).slice(0,300);
+ $('ex-list').innerHTML=all.map(n=>`<option value="${esc(n)}"></option>`).join('')}
 
 // ---------- 사진 인증 ----------
 $('pf-file').onchange=()=>{const f=$('pf-file').files?.[0],box=$('pf-prev');box.replaceChildren();
@@ -919,11 +925,13 @@ function foodOptions(){
  for(const m of [...S.meals].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))){if(known.has(m.name)||seen.has(m.name)||!(+m.grams>0))continue;seen.add(m.name);RECENT.push(m);if(RECENT.length>=10)break}
  let h='';const r=RECENT.map((m,i)=>({m,i})).filter(x=>hit(x.m.name));
  if(r.length)h+=`<optgroup label="내가 입력한 음식">${r.map(({m,i})=>`<option value="r:${i}">${esc(m.name)} · ${Math.round(m.kcal/m.grams*100)}kcal</option>`).join('')}</optgroup>`;
- const cats=[...new Set(FOOD_DB.map(f=>f.cat))];let n=0;
+ const cf=Object.entries(window.IronCatCommunity?.foods||{}).filter(([,f])=>f&&f.name&&!known.has(f.name)&&!seen.has(f.name)&&hit(f.name)).sort((a,b)=>b[1].count-a[1].count).slice(0,q?100:40);
+ if(cf.length)h+=`<optgroup label="다른 사람들이 올린 음식">${cf.map(([id,f])=>`<option value="c:${esc(id)}">${esc(f.name)} · ${Math.round(f.kcal)}kcal · ${f.count}명 사용${f.mine?' (내가 올림)':''}</option>`).join('')}</optgroup>`;
+ const cats=[...new Set(FOOD_DB.map(f=>f.cat))];let n=cf.length;
  for(const c of cats){const it=FOOD_DB.map((f,i)=>({f,i})).filter(x=>x.f.cat===c&&hit(x.f.name));n+=it.length;if(it.length)h+=`<optgroup label="${c}">${it.map(({f,i})=>`<option value="f:${i}">${f.name} · ${f.kcal}kcal</option>`).join('')}</optgroup>`}
  if(!n&&!r.length)h+='<option value="" disabled>검색 결과가 없어요 — 직접 입력을 써 보세요</option>';
  h+='<option value="custom">직접 입력…</option>';
- $('mf-food').innerHTML=h;$('mf-food-lab').textContent=q?`음식 (${n+r.length}개 찾음)`:`음식 (${FOOD_DB.length}개)`;
+ $('mf-food').innerHTML=h;$('mf-food-lab').textContent=q?`음식 (${n+r.length}개 찾음)`:`음식 (${FOOD_DB.length+Object.keys(window.IronCatCommunity?.foods||{}).length}개)`;
  if([...$('mf-food').options].some(o=>o.value===sel&&!o.disabled))$('mf-food').value=sel;
  else{const first=[...$('mf-food').options].find(o=>o.value&&!o.disabled&&(q?o.value!=='custom':true));if(first)$('mf-food').value=first.value}
  $('mf-custom').hidden=$('mf-food').value!=='custom';
@@ -935,6 +943,7 @@ $('dd-next').onclick=()=>{if(dietDate<today()){dietDate=addDays(dietDate,1);rend
 $('dd-today').onclick=()=>{dietDate=today();renderDiet()};
 $('f-meal').onsubmit=async e=>{e.preventDefault();const g=+$('mf-g').value;if(!(g>0&&g<=5000))return toast('섭취량을 확인해 주세요');
  const fv=$('mf-food').value;let f=fv.startsWith('f:')?FOOD_DB[+fv.slice(2)]:null;
+ let cid='';if(fv.startsWith('c:')){cid=fv.slice(2);const c=window.IronCatCommunity?.foods?.[cid];if(c)f={name:c.name,kcal:+c.kcal,carbs:+c.carbs,protein:+c.protein,fat:+c.fat}}
  if(fv.startsWith('r:')){const m=RECENT[+fv.slice(2)];if(m){const k=100/m.grams;f={name:m.name,kcal:m.kcal*k,carbs:m.carbs*k,protein:m.protein*k,fat:m.fat*k}}}
  if(!f&&fv!=='custom')return toast('음식을 골라 주세요');
  if(fv==='custom'){const name=$('mc-name').value.trim(),kcal=+$('mc-kcal').value;
@@ -944,6 +953,7 @@ $('f-meal').onsubmit=async e=>{e.preventDefault();const g=+$('mf-g').value;if(!(
  const period=document.querySelector('input[name=period]:checked').value;
  S.meals.push({id:uid(),date:dietDate,period,name:f.name,grams:g,kcal:f.kcal*k,carbs:f.carbs*k,protein:f.protein*k,fat:f.fat*k,photoName:file?file.name:'',thumb:t,custom:fv==='custom',createdAt:Date.now()});
  S.ui.scope=S.ui.scope==='period'?'period':S.ui.scope;if(S.ui.scope==='period')S.ui.scopePeriod=period;
+ try{if(fv==='custom')window.IronCatCommunity?.addFood({name:f.name,kcal:f.kcal,carbs:f.carbs,protein:f.protein,fat:f.fat});else if(cid)window.IronCatCommunity?.useFood(cid)}catch{}
  save();$('mf-photo').value='';if(fv==='custom'){$('mf-custom').querySelectorAll('input').forEach(i=>i.value='')}renderDiet();foodOptions();toast(`${PERIODS[period]}에 ${f.name} ${g}g을 기록했어요`)};
 
 // ---------- 프로필 / 온보딩 ----------
@@ -1042,7 +1052,8 @@ window.IronCat={get:()=>S,set:n=>{S=normalize(n);persist();render()},persist,sav
  mutate:f=>{f(S);save();render()},
  util:{esc,thumb,today,iso,parse,addDays,monthKey,DN,PERIODS,TIERS,TIER_EN,CUTS},
  calc:{tierInfo,memberStats,monthLbOf,streakOf}};
-foodOptions();
+IronCat.refreshCommunity=()=>{foodOptions();exOptions()};
+foodOptions();exOptions();
 render();
 const h=location.hash.slice(1);if(h)setTab(h);
 if(!S.profile.onboarded){try{$('ob-name').value='';$('dlg-onb').showModal()}catch{}}
@@ -1052,5 +1063,6 @@ if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===wind
 <script src="firebase-config.js"></script>
 <script type="module" src="cloud.js"></script>
 <script type="module" src="groups.js"></script>
+<script type="module" src="community.js"></script>
 </body>
 </html>

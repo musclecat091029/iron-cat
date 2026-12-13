@@ -1,6 +1,13 @@
-# 근냥이짐 (IronCat) v1.2
+# 근냥이짐 (IronCat) v1.3
 
 운동 1개 = 30lb. 흑백 운동·식단·ATP 웹앱 + Google 로그인 동기화 + 그룹 + 순위 티어 + 알림.
+
+## v1.2.1 배포 구조 (현재)
+- **앱 화면 + 보안 규칙**: Firebase → https://ironcat-150b3.web.app (배지 없음, 배포 무료)
+  - 고칠 때: 이 폴더에서 명령 창(cmd)을 열고 `firebase deploy --only hosting,firestore:rules`
+- **알림 서버**: Netlify 함수 → GitHub `iron-cat` 저장소에 올리면 자동 배포 (1번에 15크레딧)
+  - 서버 코드(`netlify/`)를 고칠 때만 GitHub에 올리면 돼요. 앱 화면만 고쳤으면 GitHub에 안 올려도 돼요.
+- 예전 주소 https://ironcat-gym.netlify.app 은 새 주소로 자동 이동하는 안내 페이지(`netlify-site/`)가 떠요.
 
 ## 폴더 구성
 ```
@@ -22,6 +29,13 @@ netlify.toml, package.json, firebase.json, .firebaserc
    (그룹·순위·알림 저장소가 새로 생겨서 규칙을 안 바꾸면 그룹과 티어가 안 돼요)
 2. Netlify → ironcat-gym → **Drop new files** → `public` 폴더를 끌어다 놓기
 3. 사이트를 새로고침(필요하면 한 번 더). 앞으로 파일을 고치면 `public/sw.js`의 VERSION 숫자를 올리세요 (현재 ironcat-v1.2.0).
+
+## v1.3 추가
+- 공용 사전: 직접 입력한 음식(100g당 값)과 새 운동 이름이 Firestore `foods`, `exercises`에 저장되어 모든 사용자가 검색·자동완성으로 같이 써요. 많이 쓴 순서로 보여요. 올린 사람만 지울 수 있어요.
+
+## v1.2.2 추가
+- 식단 자동 공유(그룹 탭 → 식단 피드에서 끄기 가능), 식단을 지우면 피드에서도 삭제
+- 그룹 관리자(만든 사람): 멤버 추방(재가입 차단)·추방 해제, 모든 채팅·피드·일정 삭제
 
 ## 기능 요약
 - **그룹**: 그룹 탭에서 만들기 → 6자리 초대 코드 → 친구가 코드로 참여. 이번 달 lb 현황판, 채팅(사진 가능), 식단 공유 피드, 운동 일정 + 참여/미정/불참 투표. 방장은 멤버 내보내기·그룹 삭제 가능.
