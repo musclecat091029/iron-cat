@@ -1,0 +1,10 @@
+{
+  "name": "ironcat",
+  "private": true,
+  "type": "module",
+  "description": "근냥이짐 — 정적 웹앱(public/) + 백그라운드 알림용 Netlify 함수",
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "web-push": "^3.6.7"
+  }
+}
