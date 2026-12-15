@@ -19,6 +19,7 @@
 @font-face{font-family:"JetBrains Mono";src:url(assets/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"JetBrains Mono";src:url(assets/fonts/jetbrains-mono-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
 [hidden]{display:none!important}
+.ntask{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}.ntask>div:not(.btns){flex:1;min-width:200px}.ntask p{color:var(--sub);font-size:13px;margin-top:3px}.ntask .btns{margin:0}
 :root{color-scheme:dark;--bg:#000;--card:#121212;--raised:#1e1e1e;--line:#2e2e2e;--line2:#444;--ink:#fff;--sub:#a0a0a0;--mute:#6e6e6e;--r:20px;
 --sans:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--num:"Bebas Neue",Impact,"Arial Narrow",sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
 *{box-sizing:border-box;min-width:0}
@@ -189,6 +190,7 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 .trow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:9px;font-size:14px}.trow b{flex:1;font-weight:700}.trow .num{font-size:16px;min-width:22px}.trow.me-r{outline:1px solid #fff}
 </style>
 <section id="p-home" class="panel on" aria-label="홈">
+  <div class="card ntask" id="nt-ask" hidden><svg class="ico"><use href="#i-bell"/></svg><div><strong>알림을 켜 주세요</strong><p>운동 재촉, 식단 시간, 친구가 콕 찌르기·메시지·식단·운동 공유 알림이 모두 켜져 있어요. 이 기기에서 허용만 하면 와요.</p></div><div class="btns"><button class="btn sm" type="button" id="nt-ask-on">알림 켜기</button><button class="btn ghost sm" type="button" id="nt-ask-no">나중에</button></div></div>
   <div class="hero">
     <img src="assets/hero.webp" alt="로니 콜먼이 양팔을 들어 근육을 보여주는 흑백 사진">
     <div class="hero-in"><span class="pill">TODAY'S MOTIVATION</span><h2>YEAH BUDDY!<br>LIGHT WEIGHT, BABY!</h2><p>— RONNIE COLEMAN</p></div>
@@ -398,6 +400,7 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 .brow .rk{font:24px var(--num);text-align:center}.brow.me{background:#161616;border-radius:12px;padding-inline:10px}
 .brow strong{font-size:15px}.brow small{display:block;color:#888;font-size:12px;margin-top:2px}
 .brow .rt{display:flex;align-items:center;gap:8px}.brow .lbv{font:22px var(--num);text-align:right;min-width:62px}
+@media(max-width:560px){.brow .rt{gap:5px}.brow .lbv{min-width:34px}.brow [data-gpoke]{padding:0 10px;min-height:32px}.brow [data-gpoke] .lg{display:none}}
 .minib{width:34px;height:34px;border-radius:10px;font-size:11px}.minib.t5{transform:rotate(45deg) scale(.78)}
 .on-d{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-right:5px;vertical-align:middle}.off-d{background:#444}
 .msgs{height:min(56vh,460px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px 2px;margin:12px 0}
@@ -461,6 +464,13 @@ textarea.field{min-height:110px;font:13px var(--mono);resize:vertical}
       <div class="set"><div><strong>운동한 날은 쉬기</strong><p>오늘 1개라도 기록하면 재촉하지 않아요.</p></div><label class="sw"><input type="checkbox" id="ng-only" aria-label="운동한 날은 재촉 안 하기"><i></i></label></div>
       <div class="set"><div><strong>연속 기록 위기 알림</strong><p>이 시간까지 운동이 없으면 한 번 더 알려요.</p></div><div class="ctl"><input class="field" type="time" id="ng-st" aria-label="위기 알림 시간"><label class="sw"><input type="checkbox" id="ng-son" aria-label="위기 알림 켜기"><i></i></label></div></div>
       <hr>
+      <h3>친구 알림</h3>
+      <div class="set"><div><strong>친구가 보내는 재촉</strong><p>그룹 친구가 나를 콕 찌르면 알려요.</p></div><label class="sw"><input type="checkbox" id="fr-poke" aria-label="친구 재촉 알림"><i></i></label></div>
+      <div class="set"><div><strong>그룹 메시지</strong><p>그룹 채팅에 새 메시지가 오면 알려요.</p></div><label class="sw"><input type="checkbox" id="fr-msg" aria-label="그룹 메시지 알림"><i></i></label></div>
+      <div class="set"><div><strong>친구 식단 공유</strong><p>친구가 식단을 그룹 피드에 올리면 알려요.</p></div><label class="sw"><input type="checkbox" id="fr-meal" aria-label="친구 식단 공유 알림"><i></i></label></div>
+      <div class="set"><div><strong>친구 운동 공유</strong><p>친구가 운동을 완료해 그룹 피드에 올리면 알려요.</p></div><label class="sw"><input type="checkbox" id="fr-ex" aria-label="친구 운동 공유 알림"><i></i></label></div>
+      <p class="small" style="margin-top:6px">친구 알림은 "앱을 닫아도 받기"가 켜져 있어야 와요. 앱이 열려 있으면 화면에도 알려 줘요.</p>
+      <hr>
       <h3>알림 받는 방법</h3>
       <p class="note" id="nt-state"></p>
       <div class="btns"><button class="btn ghost sm" type="button" id="nt-perm">이 기기에서 알림 허용</button><button class="btn ghost sm" type="button" id="nt-test">테스트 알림</button></div>
@@ -476,7 +486,7 @@ textarea.field{min-height:110px;font:13px var(--mono);resize:vertical}
 </section>
 
 <style>.foot{margin-top:28px;color:#5e5e5e;font-size:12px;line-height:1.7}</style>
-<footer class="foot">IRONCAT · 근냥이짐 v1.4 · 기록은 이 기기에 저장되고, 로그인하면 Google 계정에도 저장돼요. 30lb는 실제 들어 올린 무게가 아닌 게임 점수예요. 생명과학 계산은 탄수화물을 모두 포도당으로 보고 포도당 1분자당 32 ATP를 가정한 교육용 단순화 모형입니다.</footer>
+<footer class="foot">IRONCAT · 근냥이짐 v1.5 · 기록은 이 기기에 저장되고, 로그인하면 Google 계정에도 저장돼요. 30lb는 실제 들어 올린 무게가 아닌 게임 점수예요. 생명과학 계산은 탄수화물을 모두 포도당으로 보고 포도당 1분자당 32 ATP를 가정한 교육용 단순화 모형입니다.</footer>
 </main>
 </div>
 
@@ -663,22 +673,30 @@ const defaults=()=>({
  profile:{name:'근냥이',height:'',weight:65,onboarded:false},
  routines:[{id:'sample1',name:'스쿼트',days:[1,3,5]},{id:'sample2',name:'플랭크',days:[1,3,5]},{id:'sample3',name:'벤치프레스',days:[2,4]},{id:'sample4',name:'가벼운 러닝',days:[6,0]},{id:'sample5',name:'스트레칭',days:[6,0]}],
  records:[],meals:[],
- alarms:{breakfast:{on:false,time:'08:00'},lunch:{on:false,time:'12:30'},dinner:{on:false,time:'19:00'},snack:{on:false,time:'16:00'}},
- ui:{scope:'last',scopePeriod:'breakfast'},
- nag:{on:false,every:3,start:'10:00',end:'22:00',style:'soft',onlyIfNone:true,max:6,streakOn:true,streakTime:'21:00'},
+ alarms:{breakfast:{on:true,time:'08:00'},lunch:{on:true,time:'12:30'},dinner:{on:true,time:'19:00'},snack:{on:true,time:'16:00'}},
+ ui:{scope:'last',scopePeriod:'breakfast',notifyV:2},
+ nag:{on:true,every:3,start:'10:00',end:'22:00',style:'soft',onlyIfNone:true,max:6,streakOn:true,streakTime:'21:00',fPoke:true,fMsg:true,fMeal:true,fEx:true},
  groups:[],push:{on:false},
  pacer:{sets:3,reps:10,int:2.5,rest:60,voice:'ko'}
 });
 function normalize(v){
  const b=defaults();
  if(!v||typeof v!=='object')return b;
- return {...b,...v,
+ return notifyOn(v.ui?.notifyV===2,{...b,...v,
   profile:{...b.profile,...(v.profile||{}),onboarded:v.profile?.onboarded??true},
   routines:Array.isArray(v.routines)?v.routines.filter(r=>r&&r.id&&r.name).map(r=>({...r,days:Array.isArray(r.days)?r.days.map(Number):[]})):b.routines,
   records:Array.isArray(v.records)?v.records.filter(r=>r&&r.date&&r.name):[],
   meals:Array.isArray(v.meals)?v.meals.filter(m=>m&&m.date):[],
   alarms:{...b.alarms,...(v.alarms||{})},ui:{...b.ui,...(v.ui||{})},pacer:{...b.pacer,...(v.pacer||{})},
-  nag:{...b.nag,...(v.nag||{})},groups:Array.isArray(v.groups)?v.groups.filter(g=>g&&g.id):[],push:{...b.push,...(v.push||{})}};
+  nag:{...b.nag,...(v.nag||{})},groups:Array.isArray(v.groups)?v.groups.filter(g=>g&&g.id):[],push:{...b.push,...(v.push||{})}});
+}
+// v1.5: 알림은 기본으로 전부 켜요. 예전 버전 사용자도 한 번만 전부 켜 주고, 그다음부터는 사용자가 끈 설정을 그대로 둬요.
+function notifyOn(done,o){
+ if(done)return o;
+ for(const k of Object.keys(o.alarms))o.alarms[k]={...o.alarms[k],on:true};
+ Object.assign(o.nag,{on:true,streakOn:true,fPoke:true,fMsg:true,fMeal:true,fEx:true});
+ o.ui={...o.ui,notifyV:2};
+ return o;
 }
 function load(){try{const raw=localStorage.getItem(KEY);return raw?normalize(JSON.parse(raw)):defaults()}catch{return defaults()}}
 let S=load();
@@ -859,10 +877,12 @@ function renderSettings(){
  $('alarms').innerHTML=Object.entries(PERIODS).map(([k,l])=>{const a=S.alarms[k]||{on:false,time:'12:00'};
   return `<div class="set"><div><strong>${l}</strong><p>${l} 식단 입력 알림</p></div><div class="ctl"><input class="field" type="time" data-at="${k}" value="${esc(a.time)}" aria-label="${l} 알림 시간"><label class="sw"><input type="checkbox" data-ao="${k}" ${a.on?'checked':''} aria-label="${l} 알림 켜기"><i></i></label></div></div>`}).join('');
  const n=S.nag;
- if(!document.activeElement?.closest('.card')?.querySelector('#ng-on')){$('ng-on').checked=!!n.on;$('ng-every').value=String(n.every);$('ng-style').value=n.style;$('ng-start').value=n.start;$('ng-end').value=n.end;$('ng-max').value=String(n.max);$('ng-only').checked=!!n.onlyIfNone;$('ng-st').value=n.streakTime;$('ng-son').checked=!!n.streakOn}
+ if(!document.activeElement?.closest('.card')?.querySelector('#ng-on')){$('ng-on').checked=!!n.on;$('ng-every').value=String(n.every);$('ng-style').value=n.style;$('ng-start').value=n.start;$('ng-end').value=n.end;$('ng-max').value=String(n.max);$('ng-only').checked=!!n.onlyIfNone;$('ng-st').value=n.streakTime;$('ng-son').checked=!!n.streakOn;$('fr-poke').checked=n.fPoke!==false;$('fr-msg').checked=n.fMsg!==false;$('fr-meal').checked=n.fMeal!==false;$('fr-ex').checked=n.fEx!==false}
  const np='Notification' in window?Notification.permission:'unsupported';
  $('nt-state').textContent=({granted:'이 기기 알림 허용됨.',denied:'이 기기 알림이 차단돼 있어요. 주소창 왼쪽 자물쇠 → 알림 → 허용으로 바꿔 주세요.',default:'알림을 받으려면 먼저 "이 기기에서 알림 허용"을 눌러 주세요.',unsupported:'이 브라우저는 알림을 지원하지 않아요. 앱 안 알림만 떠요.'}[np])+(S.push?.on?' 앱을 닫아도 서버가 보내줘요.':' 지금은 이 앱(탭)이 열려 있을 때만 울려요.');
  $('nt-perm').hidden=np!=='default';
+ let dis=0;try{dis=+sessionStorage.getItem('ironcat_ntask')||0}catch{}
+ $('nt-ask').hidden=!(np==='default'&&!dis);
 }
 function renderGroup(){try{window.IronCatGroups?.refresh()}catch(e){console.error(e)}}
 function render(){renderTop();renderHome();renderRoutines();renderDiet();renderSettings();renderGroup();try{exOptions()}catch{}}
@@ -998,11 +1018,20 @@ const prefsChanged=()=>{save();try{window.IronCatCloud?.pushPrefs?.()}catch{}};
 $('alarms').addEventListener('change',e=>{const el=e.target,k=el.dataset.ao||el.dataset.at;if(!k)return;S.alarms[k]=S.alarms[k]||{on:false,time:'12:00'};
  if(el.dataset.ao){S.alarms[k].on=el.checked;if(el.checked&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(renderSettings).catch(()=>{})}else S.alarms[k].time=el.value;
  prefsChanged();toast(el.dataset.ao?(el.checked?`${PERIODS[k]} 알림을 켰어요`:`${PERIODS[k]} 알림을 껐어요`):'알림 시간을 저장했어요')});
-const ngMap={'ng-on':['on','c'],'ng-every':['every','n'],'ng-style':['style','v'],'ng-start':['start','v'],'ng-end':['end','v'],'ng-max':['max','n'],'ng-only':['onlyIfNone','c'],'ng-st':['streakTime','v'],'ng-son':['streakOn','c']};
+const ngMap={'ng-on':['on','c'],'ng-every':['every','n'],'ng-style':['style','v'],'ng-start':['start','v'],'ng-end':['end','v'],'ng-max':['max','n'],'ng-only':['onlyIfNone','c'],'ng-st':['streakTime','v'],'ng-son':['streakOn','c'],'fr-poke':['fPoke','c'],'fr-msg':['fMsg','c'],'fr-meal':['fMeal','c'],'fr-ex':['fEx','c']};
 for(const[id,[k,t]]of Object.entries(ngMap))$(id).addEventListener('change',e=>{const el=e.target;S.nag[k]=t==='c'?el.checked:t==='n'?+el.value:el.value;
  if(k==='on'&&el.checked){NS.nagAt=Date.now();saveNS();if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(renderSettings).catch(()=>{})}
- prefsChanged();toast(k==='on'?(el.checked?`재촉 알림을 켰어요 (${S.nag.every}시간마다)`:'재촉 알림을 껐어요'):'알림 설정을 저장했어요')});
-$('nt-perm').onclick=()=>{try{Notification.requestPermission().then(renderSettings)}catch{toast('이 환경에서는 알림을 쓸 수 없어요')}};
+ prefsChanged();toast(k==='on'?(el.checked?`재촉 알림을 켰어요 (${S.nag.every}시간마다)`:'재촉 알림을 껐어요'):id.startsWith('fr-')?(el.checked?'친구 알림을 켰어요':'친구 알림을 껐어요'):'알림 설정을 저장했어요')});
+async function askNotify(){
+ if(!('Notification' in window)){toast('이 브라우저는 알림을 지원하지 않아요');return}
+ let r='denied';try{r=await Notification.requestPermission()}catch{}
+ if(r==='granted'){toast('알림을 켰어요');try{await window.IronCatCloud?.autoPush?.()}catch{}}
+ else toast('알림이 차단됐어요. 주소창 왼쪽 자물쇠 → 알림 → 허용으로 바꿀 수 있어요');
+ renderSettings();
+}
+$('nt-ask-on').onclick=askNotify;
+$('nt-ask-no').onclick=()=>{try{sessionStorage.setItem('ironcat_ntask','1')}catch{}renderSettings()};
+$('nt-perm').onclick=askNotify;
 $('nt-test').onclick=()=>{const arr=NAG[S.nag.style]||NAG.soft;notify(arr[Math.floor(Math.random()*arr.length)],'test');try{window.IronCatCloud?.pushTest?.()}catch{}};
 
 // ---------- 백업 ----------
@@ -1048,7 +1077,7 @@ window.addEventListener('pagehide',stopPacer);
 // ---------- 날짜 변경 감지 & 시작 ----------
 let lastDay=today();
 setInterval(()=>{if(today()!==lastDay){if(selDate===lastDay)selDate=today();if(dietDate===lastDay)dietDate=today();lastDay=today();viewMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);render()}},60000);
-window.IronCat={get:()=>S,set:n=>{S=normalize(n);persist();render()},persist,save,render,toast,ask,
+window.IronCat={get:()=>S,set:n=>{S=normalize(n);persist();render()},persist,save,render,toast,ask,notify,
  mutate:f=>{f(S);save();render()},
  util:{esc,thumb,today,iso,parse,addDays,monthKey,DN,PERIODS,TIERS,TIER_EN,CUTS},
  calc:{tierInfo,memberStats,monthLbOf,streakOf}};

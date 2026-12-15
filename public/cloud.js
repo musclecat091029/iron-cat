@@ -260,6 +260,7 @@ async function start() {
     const fresh = S.meals.filter(m => m.date === today);
     const mk = window.IronCatGroups?.feedDoc;
     let changed = false, added = 0;
+    const newIds = {};
     for (const g of groups) {
       const sh = map[g.id] || (map[g.id] = {});
       for (const mid of Object.keys(sh)) {
@@ -270,13 +271,14 @@ async function start() {
       if (!on || !mk) continue;
       for (const m of fresh) {
         const mid = String(m.id); if (sh[mid] || mid.includes('/')) continue;
-        try { await F.setDoc(F.doc(db, 'groups', g.id, 'feed', uid + '_' + mid.slice(0, 100)), mk(F, m, uid, name)); added++; }
+        try { await F.setDoc(F.doc(db, 'groups', g.id, 'feed', uid + '_' + mid.slice(0, 100)), mk(F, m, uid, name)); added++; (newIds[g.id] = newIds[g.id] || []).push(uid + '_' + mid.slice(0, 100)); }
         catch (e) { if (e.code !== 'permission-denied') { console.warn(e); continue; } }
         sh[mid] = 1; changed = true;
       }
     }
     for (const k of Object.keys(map)) if (!groups.some(g => g.id === k)) { delete map[k]; changed = true; }
     if (changed) try { localStorage.setItem(SHK, JSON.stringify(map)); } catch {}
+    tellFriends('meal', newIds);
     const exAdded = await syncExFeed(S, groups, uid, name).catch(e => { console.warn('wfeed', e); return 0; });
     if (added && exAdded) IC.toast('식단과 운동을 그룹 피드에 자동으로 공유했어요');
     else if (added) IC.toast(`식단을 그룹 피드에 자동으로 공유했어요`);
@@ -290,6 +292,7 @@ async function start() {
     const ids = new Set(S.records.filter(r => r.id).map(r => String(r.id)));
     const fresh = S.records.filter(r => r.date === today && r.id && !String(r.id).includes('/'));
     let changed = false, added = 0;
+    const newIds = {};
     for (const g of groups) {
       const sh = map[g.id] || (map[g.id] = {});
       for (const rid of Object.keys(sh)) {
@@ -303,14 +306,21 @@ async function start() {
         if (sh[rid] === want || sh[rid] === 'v') continue;
         try {
           if (sh[rid]) { const d = { verified: true }; if (r.thumb && r.thumb.length < 115000) d.thumb = r.thumb; await F.updateDoc(ref, d); }
-          else { await F.setDoc(ref, mk(F, r, uid, name)); added++; }
+          else { await F.setDoc(ref, mk(F, r, uid, name)); added++; (newIds[g.id] = newIds[g.id] || []).push(ref.id); }
         } catch (e) { if (e.code !== 'permission-denied' && e.code !== 'not-found') { console.warn(e); continue; } }
         sh[rid] = want; changed = true;
       }
     }
     for (const k of Object.keys(map)) if (!groups.some(g => g.id === k)) { delete map[k]; changed = true; }
     if (changed) try { localStorage.setItem(SHX, JSON.stringify(map)); } catch {}
+    tellFriends('ex', newIds);
     return added;
+  }
+  // 새로 공유한 식단·운동을 친구들에게 알림 (실패해도 공유 자체는 그대로)
+  function tellFriends(kind, byGroup) {
+    for (const [gid, ids] of Object.entries(byGroup)) {
+      for (let i = 0; i < ids.length; i += 10) window.IronCatCloud.notifyEvent({ gid, kind, ids: ids.slice(i, i + 10) }).catch(e => console.warn('notify', kind, e.message));
+    }
   }
   async function refreshRank() {
     if (!user) return;
@@ -344,7 +354,12 @@ async function start() {
       if (!r.ok) throw 0;
       serverKey = (await r.json()).publicKey;
       if (!serverKey) throw 0;
-      pushUI(IC.get().push?.on ? '켜짐 · 앱을 닫아도 정한 시간에 알림이 와요.' : '켜면 앱을 닫아도 식단·재촉 알림이 와요.', true);
+      // 알림은 기본으로 켜요: 이 기기에서 알림이 허용돼 있고 사용자가 직접 끈 적이 없으면 자동으로 켬
+      const P = IC.get().push || {};
+      if (user && !P.on && !P.off && Notification.permission === 'granted') {
+        try { await enablePush(); } catch (e) { console.warn('auto push', e); }
+      }
+      pushUI(IC.get().push?.on ? '켜짐 · 앱을 닫아도 재촉·식단·친구 알림이 와요.' : '켜면 앱을 닫아도 재촉·식단·친구 알림이 와요.', true);
     } catch {
       pushUI('알림 서버가 아직 없어요. README의 "백그라운드 알림 켜기"를 따라 GitHub로 배포하면 켜져요.', false);
     }
@@ -368,7 +383,7 @@ async function start() {
       const ref = F.doc(db, 'pushSubs', user.uid), cur = await F.getDoc(ref);
       if (cur.exists()) await F.setDoc(ref, { subs: (cur.data().subs || []).filter(x => x.endpoint !== ep), updatedAt: F.serverTimestamp() }, { merge: true });
     }
-    S.push = { on: false }; IC.persist(); if (!silent) IC.render();
+    S.push = silent ? { on: false } : { on: false, off: true }; IC.persist(); if (!silent) IC.render();
   }
   const prefPayload = S => ({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Seoul', alarms: S.alarms || {}, nag: S.nag || {} });
   async function savePushPrefs() {
@@ -423,6 +438,16 @@ async function start() {
     get user() { return user; },
     changed() { if (!user) return; dirty = true; clearTimeout(pushT); pushT = setTimeout(push, 800); },
     pushPrefs() { savePushPrefs().catch(e => console.warn(e)); },
+    autoPush: () => checkPushServer(),
+    // 친구 알림: 서버가 그룹 멤버들에게 바로 보내요. body = { gid, kind, to?, ids? }
+    async notifyEvent(body) {
+      if (!user) throw new Error('login');
+      const t = await user.getIdToken();
+      const r = await fetch(PUSH_API + '/notify-event', { method: 'POST', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      let j = {}; try { j = await r.json(); } catch {}
+      if (!r.ok) { const e = new Error(j.error || 'server'); e.status = r.status; e.wait = j.wait; throw e; }
+      return j;
+    },
     async pushTest() {
       if (!user || !IC.get().push?.on) return;
       try { const t = await user.getIdToken(); await fetch(PUSH_API + '/push-test', { method: 'POST', headers: { authorization: 'Bearer ' + t } }); } catch {}

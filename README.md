@@ -1,4 +1,4 @@
-# 근냥이짐 (IronCat) v1.4
+# 근냥이짐 (IronCat) v1.5
 
 운동 1개 = 30lb. 흑백 운동·식단·ATP 웹앱 + Google 로그인 동기화 + 그룹 + 순위 티어 + 알림.
 
@@ -29,6 +29,11 @@ netlify.toml, package.json, firebase.json, .firebaserc
    (그룹·순위·알림 저장소가 새로 생겨서 규칙을 안 바꾸면 그룹과 티어가 안 돼요)
 2. Netlify → ironcat-gym → **Drop new files** → `public` 폴더를 끌어다 놓기
 3. 사이트를 새로고침(필요하면 한 번 더). 앞으로 파일을 고치면 `public/sw.js`의 VERSION 숫자를 올리세요 (현재 ironcat-v1.2.0).
+
+## v1.5 추가
+- 친구 알림: 그룹 현황판의 "콕 찌르기"(같은 친구 30분에 한 번), 그룹 메시지·친구 식단·친구 운동 공유 알림. 서버 함수 `netlify/functions/notify-event.mjs`가 Firestore에 저장된 실제 문서를 읽어 보냄.
+- 알림 설정 기본값을 모두 켬(예전 사용자도 한 번 켜짐). 알림이 허용된 기기는 "앱을 닫아도 받기"도 자동으로 켜짐.
+- 보안 규칙: `groups/{gid}/pokes`(받은 사람만 읽기), 알림 설정 항목 수 제한 12→20.
 
 ## v1.4 추가
 - 그룹 운동 피드(`groups/{gid}/wfeed`): 운동 기록이 자동으로 그룹에 공유되고, 사람·날짜별로 묶여 보여요. 사진 인증을 나중에 더하면 피드에도 반영. 스위치로 끌 수 있어요.

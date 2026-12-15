@@ -1,5 +1,5 @@
 rules_version = '2';
-// 근냥이짐 Firestore 보안 규칙 (v1.4)
+// 근냥이짐 Firestore 보안 규칙 (v1.5)
 // - users/{uid}: 본인만 읽기·쓰기. 필드 이름·타입·범위 검사
 // - stats/{월}/users/{uid}: 순위표. 로그인한 사람은 읽기, 쓰기는 본인만 (lb는 30의 배수)
 // - groups: 초대 코드를 아는 사람만 가입(추방된 사람은 불가), 멤버만 읽기.
@@ -37,7 +37,7 @@ service cloud.firestore {
         && d.alarms is map && d.alarms.size() <= 10
         && d.ui is map && d.ui.size() <= 10
         && d.pacer is map && d.pacer.size() <= 10
-        && (!('nag' in d) || (d.nag is map && d.nag.size() <= 12))
+        && (!('nag' in d) || (d.nag is map && d.nag.size() <= 20))
         && (!('groups' in d) || (d.groups is list && d.groups.size() <= 20))
         && stamped(d);
     }
@@ -126,7 +126,7 @@ service cloud.firestore {
         && (!('subs' in request.resource.data) || (request.resource.data.subs is list && request.resource.data.subs.size() <= 5))
         && optStr(request.resource.data, 'tz', 64)
         && (!('alarms' in request.resource.data) || (request.resource.data.alarms is map && request.resource.data.alarms.size() <= 10))
-        && (!('nag' in request.resource.data) || (request.resource.data.nag is map && request.resource.data.nag.size() <= 12))
+        && (!('nag' in request.resource.data) || (request.resource.data.nag is map && request.resource.data.nag.size() <= 20))
         && (!('sent' in request.resource.data) || (resource != null && ('sent' in resource.data) && request.resource.data.sent == resource.data.sent))
         && stamped(request.resource.data);
     }
@@ -195,6 +195,10 @@ service cloud.firestore {
         allow delete: if isMember(gid) && (resource.data.uid == request.auth.uid || groupOwner(gid) == request.auth.uid);
       }
 
+      // 콕 찌르기 기록: 서버(관리자 키)만 쓰고, 받은 사람만 읽을 수 있음
+      match /pokes/{pid} {
+        allow read: if isMember(gid) && resource.data.to == request.auth.uid;
+      }
       // 운동 피드: 내 운동 기록 공유. 나중에 사진 인증을 더할 때만 본인이 고칠 수 있음
       match /wfeed/{pid} {
         allow read: if isMember(gid);
